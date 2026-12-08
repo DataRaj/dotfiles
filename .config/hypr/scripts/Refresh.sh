@@ -1,57 +1,34 @@
-#!/bin/bash
-# /* ---- 💫 https://github.com/JaKooLit 💫 ---- */  ##
-# Scripts for refreshing ags, waybar, rofi, swaync, wallust
+#!/usr/bin/env bash
+# Refresh.sh — Refresh Waybar, SwayNC, Rofi, and Multi-Monitor Eww Desktop Widgets
+export PATH="/home/dataraj/.local/bin:/home/dataraj/.cargo/bin:/usr/local/bin:/usr/bin:$PATH"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+for sock in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do
+    if [ -S "$sock" ] && [ ! -L "$sock" ]; then
+        export WAYLAND_DISPLAY=$(basename "$sock")
+        break
+    fi
+done
 
 SCRIPTSDIR=$HOME/.config/hypr/scripts
 UserScripts=$HOME/.config/hypr/UserScripts
 
-# Define file_exists function
-file_exists() {
-    if [ -e "$1" ]; then
-        return 0  # File exists
-    else
-        return 1  # File does not exist
-    fi
-}
-
-# Kill already running processes
-_ps=(waybar rofi swaync ags)
+# Reload Waybar and SwayNC cleanly
+_ps=(waybar rofi swaync)
 for _prs in "${_ps[@]}"; do
     if pidof "${_prs}" >/dev/null; then
         pkill "${_prs}"
     fi
 done
 
-killall -SIGUSR2 waybar # added since wallust sometimes not applying
+sleep 0.3
+swaync >/dev/null 2>&1 &
+waybar >/dev/null 2>&1 &
 
-# quit ags
-ags -q
-
-# relaunch ags
-ags &
-
-# Kill waybar & swaync (yet again) # added since wallust sometimes not applying
-_ps2=(waybar swaync)
-for _prs2 in "${_ps2[@]}"; do
-    if pidof "${_prs2}" >/dev/null; then
-        killall "${_prs2}"
-    fi
-done
-
-# relaunch swaync
-sleep 0.5
-swaync > /dev/null 2>&1 &
-
-#Restart waybar
-sleep 1
-waybar &
-
-# Relaunching rainbow borders if the script exists
-sleep 1
-if file_exists "${UserScripts}/RainbowBorders.sh"; then
-    ${UserScripts}/RainbowBorders.sh &
+# Reload multi-monitor Eww widgets
+if pidof eww >/dev/null; then
+    /home/dataraj/.local/bin/eww reload >/dev/null 2>&1 || systemctl --user restart eww-widgets.service
+else
+    systemctl --user restart eww-widgets.service
 fi
-
-
 
 exit 0

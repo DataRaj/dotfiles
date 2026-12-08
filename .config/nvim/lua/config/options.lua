@@ -3,14 +3,12 @@
 -- Add any additional options here
 
 -- ── Treesitter parser priority fix ─────────────────────────────────────────
--- nvim ships a stale vim.so at site/parser/ that lacks the "tab" node type
--- expected by the current nvim-treesitter highlight queries (e.g. vim/highlights.scm:113).
--- Prepending the nvim-treesitter parser path here (before lazy.nvim appends it
--- later) ensures the newer parser wins the rtp lookup. Must happen in options.lua
--- so it's in effect before any FileType/BufReadPost autocmds fire.
-local ts_parser_path = vim.fn.stdpath("data") .. "/lazy/nvim-treesitter/parser"
-if vim.fn.isdirectory(ts_parser_path) == 1 then
-  vim.opt.rtp:prepend(ts_parser_path)
+-- nvim-treesitter (main branch) installs compiled parsers into stdpath("data")/site/parser.
+-- Prepending stdpath("data")/site ensures updated parsers win over any bundled
+-- runtime parsers (and avoids loading stale parsers from the old lazy/nvim-treesitter/parser dir).
+local ts_site_path = vim.fn.stdpath("data") .. "/site"
+if vim.fn.isdirectory(ts_site_path) == 1 then
+  vim.opt.rtp:prepend(ts_site_path)
 end
 
 vim.opt.relativenumber = true
@@ -33,6 +31,20 @@ vim.opt.softtabstop = 4
 vim.opt.expandtab = true
 
 vim.opt.statuscolumn = "%=%{&nu?(&rnu&&v:relnum?v:relnum:v:lnum):''} %s"
+
+-- ── Line Wrapping & Soft Folding (Replaces horizontal scroll) ──────────────
+-- Visual soft-wrapping so long lines never scroll off-screen horizontally
+vim.opt.wrap = true
+-- Keep wrapped lines aligned to their block indentation
+vim.opt.breakindent = true
+-- Indent wrapped continuation lines cleanly with a 2-space offset and place showbreak at start
+vim.opt.breakindentopt = "shift:2,min:40,sbr"
+-- Break only on word boundaries (spaces/punctuation) rather than mid-word
+vim.opt.linebreak = true
+-- Clean, subtle wrap indicator at the start of continuation lines
+vim.opt.showbreak = "↳ "
+-- Smooth cursor movement across lines
+vim.opt.whichwrap:append("<,>,[,],h,l")
 
 -- Limit which fenced-code-block languages Treesitter parses inline in .md
 -- files. Without this every fence triggers a separate grammar injection

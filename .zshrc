@@ -197,3 +197,4 @@ bindkey '^X' ctrl_x_cancel
 
 alias config='/usr/bin/git --git-dir=/home/dataraj/.cfg/ --work-tree=/home/dataraj'
 alias ts='~/.tmux/plugins/tmux-resurrect/scripts/save.sh && cp ~/.tmux/resurrect/last ~/.tmux/resurrect/$(tmux display-message -p "#S") && echo "Profile updated!"'
+export PATH="$PNPM_HOME/bin:$PATH"

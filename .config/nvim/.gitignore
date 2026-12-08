@@ -1,0 +1,6 @@
+# Neovim local files
+*.swp
+*.swo
+.DS_Store
+.neoconf.json
+/nvim

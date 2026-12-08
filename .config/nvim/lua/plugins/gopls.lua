@@ -15,15 +15,36 @@ return {
     opts = {
       servers = {
         gopls = {
+          -- Share a single gopls daemon across all Neovim instances (prevents
+          -- N separate gopls processes fighting for RAM on tmux-resurrect startup)
+          cmd = { "gopls", "-remote=auto" },
+          -- Soft memory cap + more aggressive GC so gopls never triggers system OOM
+          cmd_env = {
+            GOMEMLIMIT = "2GiB",
+            GOGC = "50",
+          },
           settings = {
             gopls = {
               buildFlags = { "-tags=test,gold" },
-              -- Native gopls deep completion & fuzzy matching (works directly with blink.cmp)
-              deepCompletion = true,
+              -- Staticcheck is the #1 gopls RAM hog (golangci-lint already handles linting)
+              staticcheck = false,
+              deepCompletion = false,
               completeUnimported = true,
               usePlaceholders = true,
               matcher = "Fuzzy",
               symbolMatcher = "FastFuzzy",
+              directoryFilters = {
+                "-.git",
+                "-.vscode",
+                "-.idea",
+                "-.vscode-test",
+                "-node_modules",
+                "-vendor",
+                "-dist",
+                "-build",
+                "-.cache",
+                "-tmp",
+              },
             },
           },
         },

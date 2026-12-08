@@ -5,32 +5,15 @@
 notif="$HOME/.config/swaync/images/bell.png"
 SCRIPTSDIR="$HOME/.config/hypr/scripts"
 
-
-HYPRGAMEMODE=$(hyprctl getoption animations:enabled | awk 'NR==1{print $2}')
-if [ "$HYPRGAMEMODE" = 1 ] ; then
-    hyprctl --batch "\
-        keyword animations:enabled 0;\
-        keyword decoration:drop_shadow 0;\
-		keyword decoration:blur:passes 0;\
-        keyword general:gaps_in 0;\
-        keyword general:gaps_out 0;\
-        keyword general:border_size 1;\
-        keyword decoration:rounding 0"
-	
-	hyprctl keyword "windowrule opacity 1 override 1 override 1 override, ^(.*)$"
-   # swww kill 
+HYPRGAMEMODE=$(hyprctl getoption animations:enabled 2>/dev/null | awk 'NR==1{print $2}')
+if [ "$HYPRGAMEMODE" = "true" ] || [ "$HYPRGAMEMODE" = "1" ]; then
+    hyprctl eval "hl.config({ animations = { enabled = false }, decoration = { shadow = { enabled = false }, blur = { passes = 0 }, rounding = 0 }, general = { gaps_in = 0, gaps_out = 0, border_size = 1 } })"
     notify-send -e -u low -i "$notif" " Gamemode:" " enabled"
     exit
 else
-	swww-daemon --format xrgb && swww img "$HOME/.config/rofi/.current_wallpaper" &
-	
+	swww-daemon --format xrgb 2>/dev/null && swww img "$HOME/.config/rofi/.current_wallpaper" 2>/dev/null &
 	sleep 0.5
-	${SCRIPTSDIR}/Refresh.sh	 
+	${SCRIPTSDIR}/Refresh.sh
     notify-send -e -u normal -i "$notif" " Gamemode:" " disabled"
     exit
 fi
-hyprctl reload
-
-#sleep 0.1
-	#${SCRIPTSDIR}/WallustSwww.sh
-#

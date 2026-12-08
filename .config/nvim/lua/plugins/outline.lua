@@ -86,7 +86,7 @@ return {
       keymaps = {
         show_help = "g?",
         close = { "<Esc>", "q" },
-        goto_location = "<CR>",
+        goto_location = { "<CR>", "<2-LeftMouse>" },
         peek_location = "o",
         goto_and_close = "<S-CR>",
         restore_location = "<C-g>",
@@ -297,24 +297,45 @@ return {
         group = vim.api.nvim_create_augroup("OutlineClickAndGuard", { clear = true }),
         pattern = "Outline",
         callback = function(ev)
+          local function get_node_at_mouse()
+            local sb = outline._get_sidebar and outline._get_sidebar() or outline.current
+            if not sb or not sb.view or not sb.view:is_open() then
+              return nil, nil, nil, nil
+            end
+
+            local mouse = vim.fn.getmousepos()
+            local line_idx, col_idx
+
+            -- If clicked inside the Outline window, use exact mouse position
+            if mouse and mouse.winid == sb.view.win and mouse.line > 0 then
+              line_idx = mouse.line
+              col_idx = math.max(0, mouse.column - 1)
+              vim.api.nvim_set_current_win(sb.view.win)
+              pcall(vim.api.nvim_win_set_cursor, sb.view.win, { line_idx, col_idx })
+            else
+              local win = vim.api.nvim_get_current_win()
+              if win ~= sb.view.win then
+                return nil, nil, nil, nil
+              end
+              local pos = vim.api.nvim_win_get_cursor(sb.view.win)
+              line_idx = pos[1]
+              col_idx = pos[2]
+            end
+
+            local node = sb.flats and sb.flats[line_idx]
+            return sb, node, line_idx, col_idx
+          end
+
           -- Single left-click in Outline sidebar:
           --   - Clicking the fold chevron toggles fold
           --   - Clicking a symbol name jumps to that symbol in the code window ("href" behavior)
           vim.keymap.set("n", "<LeftRelease>", function()
-            local sb = outline._get_sidebar and outline._get_sidebar() or outline.current
-            if not sb or not sb.view or not sb.view:is_open() then
-              return
-            end
-            local pos = vim.api.nvim_win_get_cursor(0)
-            local line_idx = pos[1]
-            local col_idx = pos[2]
-            local node = sb.flats and sb.flats[line_idx]
-            if not node then
+            local sb, node, _, col_idx = get_node_at_mouse()
+            if not sb or not node then
               return
             end
 
             if folding.is_foldable(node) then
-              -- If clicked on the chevron/guide area or if it's a synthetic const/var group, toggle fold
               local icon_end = node.prefix_length or 4
               if col_idx < icon_end or node.name == "const (...)" or node.name == "var (...)" then
                 sb:_toggle_fold(false)
@@ -327,15 +348,22 @@ return {
 
           -- Double-click jumps and focuses the code window
           vim.keymap.set("n", "<2-LeftMouse>", function()
-            local sb = outline._get_sidebar and outline._get_sidebar() or outline.current
-            if sb and sb.view and sb.view:is_open() then
+            local sb, node, _, col_idx = get_node_at_mouse()
+            if not sb or not node then
+              return
+            end
+
+            local icon_end = node.prefix_length or 4
+            if folding.is_foldable(node) and col_idx < icon_end then
+              sb:_toggle_fold(false)
+            else
               sb:_goto_location(true)
             end
           end, { buffer = ev.buf, silent = true, desc = "Outline: Double-click to jump & focus code" })
         end,
       })
 
-      -- Lock Outline sidebar width on the left so closing splits never stretches it
+      -- Lock Outline sidebar width on the right so closing splits never stretches it
       vim.api.nvim_create_autocmd({ "WinResized", "VimResized", "BufDelete", "BufWipeout", "WinClosed" }, {
         group = vim.api.nvim_create_augroup("OutlineWidthGuard", { clear = true }),
         callback = function()

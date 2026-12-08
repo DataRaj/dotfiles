@@ -2,48 +2,48 @@
  /* wallust template - colors-rofi */
 
 * {
-active-background: #C67F54;
-active-foreground: #FCF5E8;
-normal-background: #010100;
-normal-foreground: #FCF5E8;
-urgent-background: #CE8659;
-urgent-foreground: #FCF5E8;
+active-background: #6A6C4F;
+active-foreground: #ECE2D5;
+normal-background: #151413;
+normal-foreground: #ECE2D5;
+urgent-background: #A46B3A;
+urgent-foreground: #ECE2D5;
 
-alternate-active-background: #8F5136;
-alternate-active-foreground: #FCF5E8;
-alternate-normal-background: #010100;
-alternate-normal-foreground: #FCF5E8;
-alternate-urgent-background: #010100;
-alternate-urgent-foreground: #FCF5E8;
+alternate-active-background: #5E4026;
+alternate-active-foreground: #ECE2D5;
+alternate-normal-background: #151413;
+alternate-normal-foreground: #ECE2D5;
+alternate-urgent-background: #151413;
+alternate-urgent-foreground: #ECE2D5;
 
-selected-active-background: #CE8659;
-selected-active-foreground: #FCF5E8;
-selected-normal-background: #CE8659;
-selected-normal-foreground: #FCF5E8;
-selected-urgent-background: #C67F54;
+selected-active-background: #A46B3A;
+selected-active-foreground: #ECE2D5;
+selected-normal-background: #A46B3A;
+selected-normal-foreground: #ECE2D5;
+selected-urgent-background: #6A6C4F;
 background: rgba(0,0,0,0.7);
 
-background-color: #010100;
+background-color: #151413;
 background: rgba(0,0,0,0.7);
-foreground: #FCF5E8;
-border-color: #C67F54;
+foreground: #ECE2D5;
+border-color: #6A6C4F;
 
-color0: #010100;
-color1: #333618;
-color2: #683A27;
-color3: #6B3C29;
-color4: #945F3F;
-color5: #9A6543;
-color6: #B9AA8E;
-color7: #F3E9D6;
-color8: #AAA395;
-color9: #444820;
-color10: #8B4D34;
-color11: #8F5136;
-color12: #C67F54;
-color13: #CE8659;
-color14: #F7E3BD;
-color15: #F3E9D6;
+color0: #3C3C3B;
+color1: #100F0C;
+color2: #100F0C;
+color3: #46301D;
+color4: #50513B;
+color5: #7B502C;
+color6: #968064;
+color7: #DBCDBA;
+color8: #998F82;
+color9: #161410;
+color10: #161410;
+color11: #5E4026;
+color12: #6A6C4F;
+color13: #A46B3A;
+color14: #C8AB86;
+color15: #DBCDBA;
 
 
 }
