@@ -11,6 +11,7 @@ if vim.fn.isdirectory(ts_site_path) == 1 then
   vim.opt.rtp:prepend(ts_site_path)
 end
 
+vim.opt.number = true
 vim.opt.relativenumber = true
 vim.opt.autoread = true
 

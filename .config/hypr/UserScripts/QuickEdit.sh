@@ -1,59 +1,37 @@
 #!/bin/bash
-# /* ---- 💫 https://github.com/JaKooLit 💫 ---- */  ##
-# Rofi menu for Quick Edit/View of Settings (SUPER E)
+# Rofi menu for Quick Edit/View of active configs (SUPER + J)
 
-# Define preferred text editor and terminal
-edit=${EDITOR:-nano}
-tty=kitty
+edit=${EDITOR:-nvim}
+tty=foot
 
-# Paths to configuration directories
-configs="$HOME/.config/hypr/configs"
-UserConfigs="$HOME/.config/hypr/UserConfigs"
-
-# Function to display the menu options
 menu() {
     cat <<EOF
-1. View / Edit  Env-variables
-2. View / Edit  Window-Rules
-3. View / Edit  Startup_Apps
-4. View / Edit  User-Keybinds
-5. View / Edit  Monitors
-6. View / Edit  Laptop-Keybinds
-7. View / Edit  User-Settings
-8. View / Edit  Decorations & Animations
-9. View / Edit  Workspace-Rules
-10. View / Edit  Default-Settings
-11. View / Edit  Default-Keybinds
+1. Edit Hyprland Config (hyprland.lua)
+2. Edit Hyprlock Config (hyprlock.conf)
+3. Edit Hypridle Config (hypridle.conf)
+4. Edit Pyprland Config (pyprland.toml)
+5. Edit Eww Widgets (eww.yuck)
+6. Edit Eww Styles (eww.scss)
+7. Edit Waybar Config
+8. Edit Rofi Wallpaper Strip
 EOF
 }
 
-# Main function to handle menu selection
-main() {
-    choice=$(menu | rofi -i -dmenu -config ~/.config/rofi/config-compact.rasi | cut -d. -f1)
-    
-    # Map choices to corresponding files
-    case $choice in
-        1) file="$UserConfigs/ENVariables.conf" ;;
-        2) file="$UserConfigs/WindowRules.conf" ;;
-        3) file="$UserConfigs/Startup_Apps.conf" ;;
-        4) file="$UserConfigs/UserKeybinds.conf" ;;
-        5) file="$UserConfigs/Monitors.conf" ;;
-        6) file="$UserConfigs/Laptops.conf" ;;
-        7) file="$UserConfigs/UserSettings.conf" ;;
-        8) file="$UserConfigs/UserDecorAnimations.conf" ;;
-        9) file="$UserConfigs/WorkspaceRules.conf" ;;
-        10) file="$configs/Settings.conf" ;;
-        11) file="$configs/Keybinds.conf" ;;
-        *) return ;;  # Do nothing for invalid choices
-    esac
-
-    # Open the selected file in the terminal with the text editor
-    $tty -e $edit "$file"
-}
-
-# Check if rofi is already running
-if pidof rofi > /dev/null; then
+if pidof rofi >/dev/null; then
   pkill rofi
 fi
 
-main
+choice=$(menu | rofi -i -dmenu -config ~/.config/rofi/config-compact.rasi | cut -d. -f1)
+case $choice in
+    1) file="$HOME/.config/hypr/hyprland.lua" ;;
+    2) file="$HOME/.config/hypr/hyprlock.conf" ;;
+    3) file="$HOME/.config/hypr/hypridle.conf" ;;
+    4) file="$HOME/.config/hypr/pyprland.toml" ;;
+    5) file="$HOME/.config/eww/eww.yuck" ;;
+    6) file="$HOME/.config/eww/eww.scss" ;;
+    7) file="$HOME/.config/waybar/config" ;;
+    8) file="$HOME/.config/rofi/config-wallpaper.rasi" ;;
+    *) exit 0 ;;
+esac
+
+"$tty" -e "$edit" "$file"

@@ -369,3 +369,9 @@ vim.keymap.set("n", "<leader>ub", function()
   require("utils.tmux_theme").toggle()
 end, { desc = "Toggle Dark/Light Theme (Thorn + Tmux)" })
 
+-- ── Ctrl + Left Click -> Go to Definition ───────────────────────────────────
+-- Moves cursor to the clicked position via <LeftMouse> and triggers `gd`
+-- (LSP definition in attached buffers, or local declaration fallback).
+vim.keymap.set("n", "<C-LeftMouse>", "<LeftMouse>gd", { remap = true, desc = "Go to definition (Ctrl+Click)" })
+vim.keymap.set({ "i", "v" }, "<C-LeftMouse>", "<Esc><LeftMouse>gd", { remap = true, desc = "Go to definition (Ctrl+Click)" })
+

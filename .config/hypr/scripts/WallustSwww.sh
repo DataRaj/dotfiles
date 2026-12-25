@@ -38,26 +38,12 @@ cp -f "$wallpaper_path" "$HOME/.config/hypr/wallpaper_effects/.wallpaper_current
 cp -f "$wallpaper_path" "$HOME/.config/hypr/wallpaper_effects/.wallpaper_modified"
 ln -sf "$wallpaper_path" "$HOME/.config/rofi/.current_wallpaper"
 
-# 2. Smart Depth Cutout Sync (only display anime girl cutout when matching wallpaper is active)
-DEPTH_DIR="$HOME/.config/eww/depth"
-if [[ "$wallpaper_path" == *"keep-smiling-anime-girl"* ]]; then
-    cp -f "$DEPTH_DIR/cutout_hdmi_girl.png" "$DEPTH_DIR/cutout_hdmi_center.png" 2>/dev/null || true
-    cp -f "$DEPTH_DIR/cutout_edp_girl.png" "$DEPTH_DIR/cutout_edp_center.png" 2>/dev/null || true
-else
-    # Use transparent overlay so the giant depth clock renders cleanly on any new wallpaper
-    if [ ! -f "$DEPTH_DIR/transparent.png" ]; then
-        magick -size 10x10 xc:none "$DEPTH_DIR/transparent.png" 2>/dev/null || true
-    fi
-    cp -f "$DEPTH_DIR/transparent.png" "$DEPTH_DIR/cutout_hdmi_center.png" 2>/dev/null || true
-    cp -f "$DEPTH_DIR/transparent.png" "$DEPTH_DIR/cutout_edp_center.png" 2>/dev/null || true
-fi
-
-# 3. Run Wallust synchronously so Waybar, Rofi, Kitty, and Hyprlock colors update before Refresh
+# 2. Run Wallust synchronously so Waybar, Rofi, Kitty, and Hyprlock colors update before Refresh
 if command -v wallust >/dev/null 2>&1; then
     wallust run "$wallpaper_path" -s >/dev/null 2>&1 || true
 fi
 
-# 4. Sync Wallust accent color into Eww desktop widgets (wallust-colors.scss)
+# 3. Sync Wallust accent color into Eww desktop widgets (wallust-colors.scss)
 HYPR_WALLUST="$HOME/.config/hypr/wallust/wallust-hyprland.conf"
 if [ -f "$HYPR_WALLUST" ]; then
     ACCENT=$(grep -E '^\$color12\s*=' "$HYPR_WALLUST" | sed -E 's/.*rgb\(([0-9A-Fa-f]{6})\).*/#\1/' | head -n 1)

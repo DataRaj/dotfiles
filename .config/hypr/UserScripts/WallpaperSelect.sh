@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WallpaperSelect.sh — Select wallpaper (SUPER + W), apply 120 FPS wave transition to ALL monitors, sync Lock Screen & Wallust
+# WallpaperSelect.sh — Horizontal Card-Strip picker (Rofi), 120 FPS swww + Wallust + Eww sync
 export PATH="/home/dataraj/.local/bin:/home/dataraj/.cargo/bin:/usr/local/bin:/usr/bin:$PATH"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 for sock in "$XDG_RUNTIME_DIR"/wayland-[0-9]; do
@@ -11,76 +11,118 @@ done
 
 wallDIR="$HOME/Pictures/wallpapers"
 SCRIPTSDIR="$HOME/.config/hypr/scripts"
+THUMB_DIR="$HOME/.cache/wall_thumbs"
+mkdir -p "$THUMB_DIR"
 
 FPS=120
-TYPE="wave"
+DEFAULT_TYPE="wave"
 DURATION=2
 BEZIER=".43,1.19,1,.4"
-SWWW_PARAMS="--transition-fps $FPS --transition-type $TYPE --transition-duration $DURATION --transition-bezier $BEZIER --transition-angle 30 --transition-wave 20,20"
 
-if pidof swaybg >/dev/null; then
-    pkill swaybg
-fi
+apply_wallpaper() {
+    local selected="$1"
+    local trans_type="${2:-$DEFAULT_TYPE}"
+    if [[ -z "$selected" ]] || [[ ! -f "$selected" ]]; then
+        notify-send "Wallpaper Error" "Image not found: $selected"
+        exit 1
+    fi
 
-mapfile -d '' PICS < <(find "${wallDIR}" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print0)
+    if pidof swaybg >/dev/null; then
+        pkill swaybg
+    fi
+    swww query >/dev/null 2>&1 || swww-daemon --format xrgb &
 
-RANDOM_PIC="${PICS[$((RANDOM % ${#PICS[@]}))]}"
-RANDOM_PIC_NAME=". random"
-rofi_command="rofi -i -show -dmenu -config ~/.config/rofi/config-wallpaper.rasi"
+    local swww_params="--transition-fps $FPS --transition-type $trans_type --transition-duration $DURATION --transition-bezier $BEZIER"
+    if [[ "$trans_type" == "wave" ]]; then
+        swww_params="$swww_params --transition-angle 30 --transition-wave 20,20"
+    elif [[ "$trans_type" == "grow" ]]; then
+        swww_params="$swww_params --transition-pos 0.5,0.5"
+    fi
 
-menu() {
-    IFS=$'\n' sorted_options=($(sort <<<"${PICS[*]}"))
-    printf "%s\x00icon\x1f%s\n" "$RANDOM_PIC_NAME" "$RANDOM_PIC"
-    for pic_path in "${sorted_options[@]}"; do
-        pic_name=$(basename "$pic_path")
-        if [[ ! "$pic_name" =~ \.gif$ ]]; then
-            printf "%s\x00icon\x1f%s\n" "$(echo "$pic_name" | cut -d. -f1)" "$pic_path"
-        else
-            printf "%s\n" "$pic_name"
-        fi
-    done
+    # 1. Apply 120 FPS transition across ALL connected monitors
+    swww img "$selected" $swww_params
+
+    # 2. Sync Lock Screen (.wallpaper_current), Rofi, Wallust colors, and Eww accents
+    "$SCRIPTSDIR/WallustSwww.sh" "$selected"
+
+    # 3. Refresh Waybar, SwayNC, and Eww widgets
+    "$SCRIPTSDIR/Refresh.sh"
+
+    notify-send "🎨 Wallpaper Applied" "$(basename "$selected") ($trans_type) synced"
 }
 
-swww query >/dev/null 2>&1 || swww-daemon --format xrgb &
+if [[ "${1:-}" == "--apply" ]] && [[ -n "${2:-}" ]]; then
+    apply_wallpaper "$2" "${3:-$DEFAULT_TYPE}"
+    exit 0
+fi
+
+get_thumb() {
+    local src="$1"
+    if [[ "$src" == *.gif ]]; then
+        printf '%s' "$src"
+        return
+    fi
+    local hash
+    hash=$(printf '%s' "$src" | sha1sum | awk '{print $1}')
+    local thumb="$THUMB_DIR/$hash.jpg"
+    if [[ ! -f "$thumb" ]] || [[ "$src" -nt "$thumb" ]]; then
+        magick "${src}[0]" -thumbnail "360x202^" -gravity center -extent 360x202 -quality 88 "$thumb" 2>/dev/null || cp -f "$src" "$thumb" 2>/dev/null || true
+    fi
+    printf '%s' "$thumb"
+}
 
 if pidof rofi >/dev/null; then
     pkill rofi
     exit 0
 fi
 
-choice=$(menu | $rofi_command)
-choice=$(echo "$choice" | xargs)
-RANDOM_PIC_NAME=$(echo "$RANDOM_PIC_NAME" | xargs)
+mapfile -d '' PICS < <(find "${wallDIR}" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \) -print0 | sort -z)
 
-if [[ -z "$choice" ]]; then
-    exit 0
-fi
-
-SELECTED_PIC=""
-if [[ "$choice" == "$RANDOM_PIC_NAME" ]]; then
-    SELECTED_PIC="$RANDOM_PIC"
-else
-    for i in "${!PICS[@]}"; do
-        filename=$(basename "${PICS[$i]}")
-        if [[ "$filename" == "$choice"* ]]; then
-            SELECTED_PIC="${PICS[$i]}"
-            break
-        fi
-    done
-fi
-
-if [[ -z "$SELECTED_PIC" ]] || [[ ! -f "$SELECTED_PIC" ]]; then
-    notify-send "Wallpaper Error" "Image not found: $choice"
+if [[ ${#PICS[@]} -eq 0 ]]; then
+    notify-send "Wallpaper Error" "No wallpapers found in $wallDIR"
     exit 1
 fi
 
-# 1. Apply 120 FPS wave transition across ALL connected monitors (HDMI-A-1 + eDP-1)
-swww img "$SELECTED_PIC" $SWWW_PARAMS
+RANDOM_PIC="${PICS[$((RANDOM % ${#PICS[@]}))]}"
+RANDOM_LABEL="🎲 Random"
 
-# 2. Sync Lock Screen (.wallpaper_current), Rofi, Wallust colors, and Eww accents synchronously
-"$SCRIPTSDIR/WallustSwww.sh" "$SELECTED_PIC"
+declare -A PATH_BY_LABEL
+LABELS=()
+THUMBS=()
 
-# 3. Refresh Waybar, SwayNC, and Eww widgets
-"$SCRIPTSDIR/Refresh.sh"
+rand_thumb=$(get_thumb "$RANDOM_PIC")
+LABELS+=("$RANDOM_LABEL")
+THUMBS+=("$rand_thumb")
 
-notify-send "🎨 Theme & Wallpaper Applied" "$(basename "$SELECTED_PIC") synced to Desktop, Lock Screen & Widgets"
+for pic_path in "${PICS[@]}"; do
+    base=$(basename "$pic_path")
+    label="${base%.*}"
+    if [[ -n "${PATH_BY_LABEL[$label]:-}" ]]; then
+        parent=$(basename "$(dirname "$pic_path")")
+        label="$label ($parent)"
+    fi
+    PATH_BY_LABEL["$label"]="$pic_path"
+    LABELS+=("$label")
+    THUMBS+=("$(get_thumb "$pic_path")")
+done
+
+# Stream directly so NUL (\0) bytes are preserved for Rofi icon protocol
+stream_menu() {
+    local i
+    for i in "${!LABELS[@]}"; do
+        printf '%s\0icon\x1f%s\n' "${LABELS[$i]}" "${THUMBS[$i]}"
+    done
+}
+
+choice=$(stream_menu | rofi -i -dmenu -show-icons -p "🖼" -config "$HOME/.config/rofi/config-wallpaper.rasi")
+choice=$(printf "%s" "$choice" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+[[ -z "$choice" ]] && exit 0
+
+if [[ "$choice" == "$RANDOM_LABEL" ]]; then
+    SELECTED_PIC="$RANDOM_PIC"
+else
+    SELECTED_PIC="${PATH_BY_LABEL[$choice]:-}"
+fi
+
+apply_wallpaper "$SELECTED_PIC" "$DEFAULT_TYPE"
